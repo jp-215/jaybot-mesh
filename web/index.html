@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OATs Market — decentralized NFT marketplace</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#141a24;--panel2:#1b2330;--accent:#f4b740;--accent2:#7c5cff;--text:#e8edf5;--muted:#8a97a8;--ok:#3ad29f;--err:#ff5d6c;--line:#243042}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,14,20,.92);backdrop-filter:blur(8px);z-index:10}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px}
+  .brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:18px}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  button{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-weight:600;font-size:14px;color:#0b0e14;background:var(--accent);transition:.15s}
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  button.alt{background:var(--accent2);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  main{max-width:1100px;margin:0 auto;padding:26px}
+  .wallet{display:flex;align-items:center;gap:14px}
+  .bal{font-size:13px;color:var(--muted)}.bal b{color:var(--accent);font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .card h2{margin:0 0 4px;font-size:16px}.card p.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px;font-size:14px}
+  .row{display:flex;gap:12px}.row>*{flex:1}
+  .listings{margin-top:26px}
+  .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:14px}
+  .nft{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .nft .art{height:150px;background:linear-gradient(135deg,#2a3346,#3a2d5c);display:flex;align-items:center;justify-content:center;font-size:42px}
+  .nft .body{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .nft .t{font-weight:600}.nft .meta{font-size:12px;color:var(--muted)}
+  .price{font-size:18px;font-weight:700;color:var(--accent)}
+  .break{font-size:11px;color:var(--muted);line-height:1.5}
+  .empty{color:var(--muted);font-size:14px;padding:20px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+  #toast{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:8px;z-index:50}
+  .t-item{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:12px 16px;font-size:13px;max-width:340px;animation:slide .2s}
+  .t-item.ok{border-left-color:var(--ok)}.t-item.err{border-left-color:var(--err)}
+  @keyframes slide{from{transform:translateX(20px);opacity:0}}
+  code{background:var(--panel2);padding:2px 6px;border-radius:5px;font-size:12px}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">🌾</div> OATs Market <span class="pill" id="net">not connected</span></div>
+  <div class="wallet">
+    <span class="bal" id="bal"></span>
+    <button id="connect">Connect Wallet</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <div class="card">
+      <h2>1 · Mint an NFT</h2>
+      <p class="sub">Mint an ERC-721 into the OATs Art collection (you must be the collection owner — Anvil acct 0).</p>
+      <label>Token ID</label><input id="mintId" type="number" placeholder="e.g. 1" />
+      <label>Metadata URI</label><input id="mintUri" placeholder="ipfs://… or https://…" value="ipfs://demo/1" />
+      <label>Royalty (bps, max 1000 = 10%)</label><input id="mintRoyalty" type="number" value="500" />
+      <button id="mintBtn" style="margin-top:14px;width:100%">Mint NFT</button>
+    </div>
+
+    <div class="card">
+      <h2>2 · List for sale</h2>
+      <p class="sub">Sign an off-chain EIP-712 order. Nothing is escrowed — the NFT moves only when a buyer fulfills.</p>
+      <div class="row">
+        <div><label>Collection</label>
+          <select id="listCol"><option value="721">OATs Art (721)</option><option value="1155">Editions (1155)</option></select></div>
+        <div><label>Token ID</label><input id="listId" type="number" placeholder="1" /></div>
+      </div>
+      <div class="row">
+        <div><label>Amount (1155 only)</label><input id="listAmt" type="number" value="1" /></div>
+        <div><label>Price (OATs)</label><input id="listPrice" type="number" placeholder="100" /></div>
+      </div>
+      <button id="listBtn" class="alt" style="margin-top:14px;width:100%">Sign & List</button>
+      <div class="hint">Tip: approve the marketplace once so it can transfer your NFT on sale. The List button auto-prompts approval if needed.</div>
+    </div>
+  </div>
+
+  <div class="listings">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Open Listings</h2>
+      <button class="ghost" id="refresh">↻ Refresh</button>
+    </div>
+    <div class="lgrid" id="lgrid"></div>
+    <div class="empty" id="empty" style="display:none">No active listings yet. Mint something and list it above. 🌾</div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="./config.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
